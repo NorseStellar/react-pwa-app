@@ -1,0 +1,8 @@
+# Node modules
+**/node_modules
+
+# Env files
+**/.env
+
+# Build outputs
+react-pwa/dist
