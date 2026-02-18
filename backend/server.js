@@ -19,12 +19,12 @@ async function start() {
       const db = client.db("filmer_db");
       filmerCollection = db.collection("filmer_collection");
 
-      // API.
+      // API routes.
       app.get("/filmer", async (req, res) => {
          try {
             const filmer = await filmerCollection.find().toArray();
             res.json(filmer);
-         } catch (err) {
+         } catch {
             res.status(500).json({ error: "Filmerna kunde inte hämtas" });
          }
       });
@@ -35,7 +35,7 @@ async function start() {
             const result = await filmerCollection.insertOne(nyFilm);
             const sparadFilm = await filmerCollection.findOne({ _id: result.insertedId });
             res.status(201).json(sparadFilm);
-         } catch (err) {
+         } catch {
             res.status(500).json({ error: "Kunde inte lägga till film" });
          }
       });
@@ -45,22 +45,26 @@ async function start() {
             const id = req.params.id;
             await filmerCollection.deleteOne({ _id: new ObjectId(id) });
             res.json({ message: "Filmen är borttagen" });
-         } catch (err) {
+         } catch {
             res.status(500).json({ error: "Kunde inte ta bort filmen" });
          }
       });
 
-      // Server react build.
-      const reactDistPath = path.join(__dirname, "../react-pwa/dist");
-      app.use(express.static(reactDistPath));
+      // Serve vite build.
+      const buildPath = path.join(__dirname, "../react-pwa/dist");
 
-      // Fixar routing pga nytt i Express 5.
-      app.get(/^\/(?!filmer|assets).*/, (req, res) => {
-         res.sendFile(path.join(reactDistPath, "index.html"));
+      app.use(express.static(buildPath));
+
+      // Single page application - fall back. Viktig för PWA.
+      app.get("/", (req, res) => {
+         res.sendFile(path.resolve(buildPath, "index.html"));
       });
 
-      app.listen(4000, () => {
-         console.log("Server körs på http://localhost:4000");
+      // Render port.
+      const PORT = process.env.PORT || 4000;
+
+      app.listen(PORT, () => {
+         console.log(`Server körs på port ${PORT}`);
       });
    } catch (err) {
       console.error("Fel vid uppstart:", err);
