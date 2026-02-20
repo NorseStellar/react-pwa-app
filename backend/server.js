@@ -19,7 +19,7 @@ async function start() {
       const db = client.db("filmer_db");
       filmerCollection = db.collection("filmer_collection");
 
-      // API routes.
+      // API routes
       app.get("/filmer", async (req, res) => {
          try {
             const filmer = await filmerCollection.find().toArray();
@@ -51,18 +51,20 @@ async function start() {
       });
 
       // Serve vite build.
-      const buildPath = path.join(__dirname, "../react-pwa/dist");
+      const reactDistPath = path.join(__dirname, "../react-pwa/dist");
+      app.use(express.static(reactDistPath));
 
-      app.use(express.static(buildPath));
+      // Single page application och PWA fallback. Express 5-säker.
+      app.use((req, res, next) => {
+         if (req.method !== "GET") return next();
+         if (req.path.startsWith("/filmer")) return next();
+         if (req.path.includes(".")) return next(); // assets, icons, js, css
 
-      // Single page application - fall back. Viktig för PWA.
-      app.get("/", (req, res) => {
-         res.sendFile(path.resolve(buildPath, "index.html"));
+         res.sendFile(path.join(reactDistPath, "index.html"));
       });
 
       // Render port.
       const PORT = process.env.PORT || 4000;
-
       app.listen(PORT, () => {
          console.log(`Server körs på port ${PORT}`);
       });
